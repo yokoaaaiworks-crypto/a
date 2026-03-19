@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>卒業サバイバル</title>
+    <style>
+      :root {
+        --bg0: #fff5f7;
+        --bg1: #ffe6ef;
+        --ink: #2d1f26;
+        --muted: rgba(45, 31, 38, 0.7);
+        --panel: rgba(255, 255, 255, 0.92);
+        --line: rgba(205, 125, 150, 0.35);
+        --accent: #b94e6e;
+        --good: #17a56a;
+        --warn: #f3b316;
+        --bad: #d13a34;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(900px 500px at 10% 10%, #fffafb 0%, transparent 70%),
+          radial-gradient(750px 450px at 90% 90%, var(--bg1) 0%, transparent 70%),
+          var(--bg0);
+        font-family:
+          ui-rounded, "Trebuchet MS", system-ui, -apple-system, Segoe UI, Roboto,
+          sans-serif;
+        color: var(--ink);
+        padding: 12px;
+      }
+
+      .wrap {
+        width: min(920px, 100%);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 18px 45px rgba(44, 22, 18, 0.14);
+        overflow: hidden;
+      }
+
+      header {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 12px 12px 0 12px;
+      }
+
+      h1 {
+        font-size: 18px;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+      }
+
+      .sub {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .stage {
+        padding: 12px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .hudline {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        font-weight: 700;
+        font-size: 12px;
+      }
+
+      .pill small {
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(185, 78, 110, 0.45);
+        background: rgba(255, 248, 251, 0.95);
+        color: rgba(74, 35, 50, 0.95);
+        border-radius: 999px;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        transition:
+          transform 0.15s ease,
+          box-shadow 0.15s ease,
+          background-color 0.15s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 18px rgba(56, 20, 36, 0.12);
+        background: rgba(255, 238, 244, 0.98);
+      }
+
+      .frame {
+        position: relative;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(255, 240, 247, 0.75));
+        overflow: hidden;
+      }
+
+      canvas {
+        width: 100%;
+        height: auto;
+        display: block;
+        aspect-ratio: 16 / 9;
+        touch-action: none;
+      }
+
+      .note {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 10px;
+        max-width: 260px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: rgba(45, 31, 38, 0.85);
+      }
+
+      .note b {
+        color: rgba(74, 35, 50, 0.95);
+      }
+
+      .toast {
+        position: absolute;
+        left: 10px;
+        bottom: 10px;
+        right: 10px;
+        pointer-events: none;
+        display: grid;
+        place-items: center;
+      }
+
+      .toast .bubble {
+        width: min(560px, 100%);
+        text-align: center;
+        background: rgba(18, 14, 22, 0.76);
+        color: rgba(255, 255, 255, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 999px;
+        padding: 10px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        opacity: 0;
+        transform: translateY(6px);
+        transition:
+          opacity 0.16s ease,
+          transform 0.16s ease;
+      }
+
+      .toast .bubble.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(16, 10, 16, 0.56);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s ease;
+      }
+
+      .overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .dialog {
+        width: min(520px, calc(100% - 24px));
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.95);
+        padding: 14px;
+        box-shadow: 0 22px 70px rgba(0, 0, 0, 0.25);
+      }
+
+      .dialog h2 {
+        font-size: 18px;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+
+      .dialog p {
+        color: rgba(45, 31, 38, 0.82);
+        line-height: 1.45;
+        margin-bottom: 10px;
+      }
+
+      .dialog .kicker {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .dialog .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .rank {
+        margin-top: 10px;
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+      }
+
+      .rank h3 {
+        font-size: 14px;
+        color: rgba(74, 35, 50, 0.95);
+        margin-bottom: 6px;
+      }
+
+      .rank ol {
+        padding-left: 18px;
+        color: rgba(45, 31, 38, 0.82);
+        font-size: 13px;
+        line-height: 1.35;
+      }
+
+      .rank li + li {
+        margin-top: 3px;
+      }
+
+      .dpad {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        display: grid;
+        grid-template-columns: 52px 52px 52px;
+        grid-template-rows: 52px 52px 52px;
+        gap: 6px;
+        pointer-events: auto;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+        opacity: 0.95;
+      }
+
+      .dpad button {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        border: 1px solid rgba(185, 78, 110, 0.35);
+        background: rgba(255, 255, 255, 0.86);
+        color: rgba(74, 35, 50, 0.9);
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      .dpad button:active {
+        transform: translateY(1px);
+        background: rgba(255, 238, 244, 0.98);
+      }
+
+      .dpad .up {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      .dpad .left {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      .dpad .down {
+        grid-column: 2;
+        grid-row: 3;
+      }
+      .dpad .right {
+        grid-column: 3;
+        grid-row: 2;
+      }
+      .dpad .mid {
+        grid-column: 2;
+        grid-row: 2;
+        opacity: 0.35;
+      }
+
+      @media (pointer: fine) {
+        .dpad {
+          opacity: 0.45;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>卒業しよう</h1>
+          <div class="sub">卒業ミニゲーム</div>
+        </div>
+        <div class="sub">Google Sites 埋め込み対応</div>
+      </header>
+
+      <div class="stage">
+        <div class="hudline">
+          <div class="pill">
+            スコア <span id="credits">0</span>
+            <small>時間 <span id="timer">0秒</span></small>
+            <small>HP <span id="hp">5</span></small>
+          </div>
+          <button id="start" class="btn">ゲーム開始</button>
+        </div>
+
+        <div class="frame">
+          <canvas id="c" width="800" height="450"></canvas>
+
+          <div class="note">
+            <b>単位を集めて生き残れ！</b><br />
+            先生に当たると<b>ダメージ</b>。HP0で<b>卒業失敗</b>。<br />
+            操作: <b>矢印キー</b>（スマホはボタン）
+          </div>
+
+          <div class="toast"><div id="toast" class="bubble"></div></div>
+
+          <div id="overlay" class="overlay">
+            <div class="dialog">
+              <h2 id="ov-title">Campus Survivor</h2>
+              <p id="ov-body">
+                単位（スコア）を集めて生き残れ。先生に当たるとダメージ、HP0で卒業失敗。
+              </p>
+              <p class="kicker" id="ov-kicker"></p>
+              <div class="rank" id="rank-box">
+                <h3>ランキング（TOP5）</h3>
+                <ol id="rank-list"></ol>
+              </div>
+              <div class="row">
+                <button id="retry" class="btn">もう一度</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="dpad" aria-label="タッチ操作">
+            <button class="up" data-dir="up">▲</button>
+            <button class="left" data-dir="left">◀</button>
+            <button class="mid" tabindex="-1">+</button>
+            <button class="right" data-dir="right">▶</button>
+            <button class="down" data-dir="down">▼</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      const GAME = {
+        W: 800,
+        H: 450,
+        playerSpeed: 190,
+        professorBaseSpeed: 135,
+        playerMaxHP: 5,
+        hitDistance: 24,
+        hitInvulnSec: 0.85,
+        legendTimeSec: 180,
+
+        // Items (subjects)
+        subjectWanted: 7,
+        subjectRespawnMinSec: 1.6,
+        subjectRespawnMaxSec: 3.6,
+
+        // Enemy scaling (survival)
+        enemySpawnRateBase: 0.16, // spawns/sec
+        enemyMaxBase: 1,
+        enemyMaxCap: 120,
+        enemySpawnMinDist: 240,
+      };
+
+      const ITEMS = [
+        {
+          key: "report",
+          label: "レポート",
+          credits: 1,
+          color: "#a58a9b",
+          quips: ["レポート提出(締切1分前)。", "フォントは…気合。"],
+        },
+        {
+          key: "attendance",
+          label: "出席カード",
+          credits: 1,
+          color: "#6e8fe0",
+          quips: ["出席率100%。理解度12%。", "QRだけは完璧に読み取った。"],
+        },
+        {
+          key: "notes",
+          label: "友達のノート",
+          credits: 1,
+          color: "#17a56a",
+          quips: ["友達のノートを借りた。", "良心は単位に換算できない。"],
+        },
+        {
+          key: "approval",
+          label: "教授の承認",
+          credits: 1,
+          color: "#f3b316",
+          quips: ["教授の温情が発動した。", "判子が重い。とても重い。"],
+        },
+      ];
+
+      const END_GPA = ["1.2", "1.7", "2.3", "3.1"];
+      const END_COMMENTS = ["ギリギリ卒業", "教授の温情", "レポート地獄から解放", "奇跡の卒業"];
+
+      const RANKING_KEY = "graduation_survival_ranking.v2";
+
+      function loadRanking() {
+        try {
+          const raw = localStorage.getItem(RANKING_KEY);
+          if (!raw) return [];
+          const data = JSON.parse(raw);
+          if (!Array.isArray(data)) return [];
+          return data
+            .filter(
+              (e) =>
+                e &&
+                typeof e.name === "string" &&
+                Number.isFinite(e.score) &&
+                Number.isFinite(e.date),
+            )
+            .map((e) => ({
+              name: e.name.trim().slice(0, 10),
+              score: Math.floor(Number(e.score)),
+              date: Number(e.date),
+            }))
+            .sort((a, b) => b.score - a.score || a.date - b.date)
+            .slice(0, 5);
+        } catch (_e) {
+          return [];
+        }
+      }
+
+      function saveRanking(list) {
+        try {
+          localStorage.setItem(RANKING_KEY, JSON.stringify(list));
+        } catch (_e) {
+          // ignore
+        }
+      }
+
+      function addRanking(name, score) {
+        const safeName = (name || "").trim().slice(0, 10) || "名無し";
+        const list = loadRanking();
+        list.push({ name: safeName, score: Math.floor(score), date: Date.now() });
+        list.sort((a, b) => b.score - a.score || a.date - b.date);
+        const top = list.slice(0, 5);
+        saveRanking(top);
+        return top;
+      }
+
+      function computeScoreWin(timeSec, credits) {
+        // time, credits, survival time (win => timeSec)
+        const t = Math.max(0, timeSec);
+        const c = Math.max(0, credits);
+        const score = 1000 - t * 15 + c * 80 + t * 2;
+        return Math.max(0, Math.floor(score));
+      }
+
+      function clamp(v, a, b) {
+        return Math.max(a, Math.min(b, v));
+      }
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+      function randPick(arr) {
+        return arr[randInt(0, arr.length - 1)];
+      }
+      function dist(ax, ay, bx, by) {
+        return Math.hypot(ax - bx, ay - by);
+      }
+      function rectsOverlap(a, b) {
+        return (
+          a.x < b.x + b.w &&
+          a.x + a.w > b.x &&
+          a.y < b.y + b.h &&
+          a.y + a.h > b.y
+        );
+      }
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const mm = String(Math.floor(s / 60)).padStart(2, "0");
+        const ss = String(s % 60).padStart(2, "0");
+        return `${mm}:${ss}`;
+      }
+      function formatSeconds(sec) {
+        return `${Math.max(0, Math.floor(sec))}秒`;
+      }
+
+      class Sound {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        ensure() {
+          if (!this.enabled) return null;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!this.ctx) this.ctx = new AC();
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          return this.ctx;
+        }
+        blip(freq = 660, dur = 0.06, gain = 0.08) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t0 = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.01);
+        }
+      }
+
+      class InputManager {
+        constructor() {
+          this.keys = { left: false, right: false, up: false, down: false };
+          this.bindKeyboard();
+        }
+        bindKeyboard() {
+          window.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft") this.keys.left = true;
+            if (e.key === "ArrowRight") this.keys.right = true;
+            if (e.key === "ArrowUp") this.keys.up = true;
+            if (e.key === "ArrowDown") this.keys.down = true;
+          });
+          window.addEventListener("keyup", (e) => {
+            if (e.key === "ArrowLeft") this.keys.left = false;
+            if (e.key === "ArrowRight") this.keys.right = false;
+            if (e.key === "ArrowUp") this.keys.up = false;
+            if (e.key === "ArrowDown") this.keys.down = false;
+          });
+        }
+        getVector() {
+          let x = 0;
+          let y = 0;
+          if (this.keys.left) x -= 1;
+          if (this.keys.right) x += 1;
+          if (this.keys.up) y -= 1;
+          if (this.keys.down) y += 1;
+          if (x !== 0 && y !== 0) {
+            const inv = 1 / Math.sqrt(2);
+            x *= inv;
+            y *= inv;
+          }
+          return { x, y };
+        }
+      }
+
+      class UIManager {
+        constructor() {
+          this.creditsEl = document.getElementById("credits");
+          this.timerEl = document.getElementById("timer");
+          this.hpEl = document.getElementById("hp");
+          this.toastEl = document.getElementById("toast");
+          this.overlayEl = document.getElementById("overlay");
+          this.ovTitle = document.getElementById("ov-title");
+          this.ovBody = document.getElementById("ov-body");
+          this.ovKicker = document.getElementById("ov-kicker");
+          this.rankBox = document.getElementById("rank-box");
+          this.rankList = document.getElementById("rank-list");
+          this.toastTimer = 0;
+        }
+        setCredits(n) {
+          this.creditsEl.textContent = String(n);
+        }
+        setHP(hp) {
+          this.hpEl.textContent = String(hp);
+        }
+        setTime(sec) {
+          this.timerEl.textContent = formatSeconds(sec);
+        }
+        toast(msg) {
+          this.toastEl.textContent = msg;
+          this.toastEl.classList.add("show");
+          this.toastTimer = 1.7;
+        }
+        update(dt) {
+          if (this.toastTimer > 0) {
+            this.toastTimer -= dt;
+            if (this.toastTimer <= 0) this.toastEl.classList.remove("show");
+          }
+        }
+        showOverlay(title, body, kicker) {
+          this.ovTitle.textContent = title;
+          this.ovBody.textContent = body;
+          this.ovKicker.textContent = kicker || "";
+          this.overlayEl.classList.add("show");
+        }
+        showStartScreen() {
+          this.rankBox.style.display = "block";
+          const list = loadRanking();
+          this.rankList.innerHTML = "";
+          if (!list.length) {
+            const li = document.createElement("li");
+            li.textContent = "まだ記録がありません";
+            this.rankList.appendChild(li);
+          } else {
+            for (let i = 0; i < list.length; i += 1) {
+              const e = list[i];
+              const li = document.createElement("li");
+              li.textContent = `${i + 1}. ${e.name} - ${e.score}`;
+              this.rankList.appendChild(li);
+            }
+          }
+          this.showOverlay(
+            "卒業サバイバル",
+            "・単位（スコア）を集めて生き残れ\n・教授に当たるとダメージ、HP0で卒業失敗\n・矢印キーで移動（スマホはボタン）",
+            "「ゲーム開始」を押してスタート",
+          );
+        }
+        hideOverlay() {
+          this.overlayEl.classList.remove("show");
+        }
+      }
+
+      class World {
+        constructor() {
+          this.obstacles = [];
+        }
+        gen() {
+          // Few chunky obstacles = readable in 1 second.
+          this.obstacles = [];
+          const o = [
+            { x: 210, y: 90, w: 90, h: 70 },
+            { x: 490, y: 70, w: 120, h: 55 },
+            { x: 360, y: 250, w: 85, h: 115 },
+            { x: 110, y: 275, w: 110, h: 60 },
+            { x: 620, y: 275, w: 95, h: 75 },
+          ];
+          // Slight shuffle for replayability without complexity.
+          for (const r of o) {
+            const dx = randInt(-18, 18);
+            const dy = randInt(-14, 14);
+            this.obstacles.push({
+              x: clamp(r.x + dx, 40, GAME.W - r.w - 40),
+              y: clamp(r.y + dy, 40, GAME.H - r.h - 40),
+              w: r.w,
+              h: r.h,
+            });
+          }
+        }
+        hitsRect(rect) {
+          for (const o of this.obstacles) {
+            if (rectsOverlap(rect, o)) return true;
+          }
+          return false;
+        }
+        clampCircle(entity) {
+          entity.x = clamp(entity.x, entity.r, GAME.W - entity.r);
+          entity.y = clamp(entity.y, entity.r, GAME.H - entity.r);
+        }
+        resolveCircle(entity, nx, ny) {
+          // Slide resolution: try x then y.
+          const r = entity.r;
+          const next = { x: nx - r, y: ny - r, w: r * 2, h: r * 2 };
+          if (!this.hitsRect(next)) {
+            entity.x = nx;
+            entity.y = ny;
+            return;
+          }
+          const rx = { x: nx - r, y: entity.y - r, w: r * 2, h: r * 2 };
+          if (!this.hitsRect(rx)) entity.x = nx;
+          const ry = { x: entity.x - r, y: ny - r, w: r * 2, h: r * 2 };
+          if (!this.hitsRect(ry)) entity.y = ny;
+        }
+      }
+
+      class FloatingText {
+        constructor(x, y, text, color) {
+          this.x = x;
+          this.y = y;
+          this.text = text;
+          this.color = color;
+          this.life = 0.9;
+        }
+        update(dt) {
+          this.life -= dt;
+          this.y -= dt * 22;
+        }
+        render(ctx) {
+          if (this.life <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = clamp(this.life / 0.9, 0, 1);
+          ctx.fillStyle = this.color;
+          ctx.font = "800 14px ui-rounded, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(this.text, this.x, this.y);
+          ctx.restore();
+        }
+      }
+
+      class Particle {
+        constructor(x, y, color) {
+          this.x = x;
+          this.y = y;
+          this.vx = randInt(-110, 110);
+          this.vy = randInt(-140, -30);
+          this.life = 0.5 + Math.random() * 0.4;
+          this.color = color;
+        }
+        update(dt) {
+          this.life -= dt;
+          this.vy += 380 * dt;
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+        }
+        render(ctx) {
+          if (this.life <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = clamp(this.life, 0, 1);
+          ctx.fillStyle = this.color;
+          ctx.fillRect(this.x - 2, this.y - 2, 4, 4);
+          ctx.restore();
+        }
+      }
+
+      class Player {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.r = 11;
+          this.vx = 0;
+          this.vy = 0;
+        }
+        update(dt, input, world) {
+          const v = input.getVector();
+          const targetVx = v.x * GAME.playerSpeed;
+          const targetVy = v.y * GAME.playerSpeed;
+          const accel = 14;
+          const t = clamp(dt * accel, 0, 1);
+          this.vx += (targetVx - this.vx) * t;
+          this.vy += (targetVy - this.vy) * t;
+          const nx = this.x + this.vx * dt;
+          const ny = this.y + this.vy * dt;
+          world.resolveCircle(this, nx, ny);
+          world.clampCircle(this);
+        }
+        render(ctx, pulse) {
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          const scale = 1 + pulse * 0.12;
+          ctx.scale(scale, scale);
+          ctx.fillStyle = "rgba(15, 110, 255, 0.18)";
+          ctx.beginPath();
+          ctx.ellipse(0, this.r + 10, 12, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#0c6cff";
+          ctx.beginPath();
+          ctx.arc(0, 0, this.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffd8c5";
+          ctx.beginPath();
+          ctx.arc(0, -2, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      class Professor {
+        constructor(x, y, speed) {
+          this.x = x;
+          this.y = y;
+          this.r = 12;
+          this.baseSpeed = speed;
+          this.speed = speed;
+          this.alert = 0;
+          this.vx = 0;
+          this.vy = 0;
+        }
+        update(dt, player, world) {
+          const dx = player.x - this.x;
+          const dy = player.y - this.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const near = d < 140;
+          if (near) this.alert = Math.min(1, this.alert + dt * 6);
+          else this.alert = Math.max(0, this.alert - dt * 3.5);
+
+          const ax = (dx / d) * this.speed;
+          const ay = (dy / d) * this.speed;
+          const t = clamp(dt * 6.5, 0, 1);
+          this.vx += (ax - this.vx) * t;
+          this.vy += (ay - this.vy) * t;
+          const nx = this.x + this.vx * dt;
+          const ny = this.y + this.vy * dt;
+          world.resolveCircle(this, nx, ny);
+          world.clampCircle(this);
+        }
+        render(ctx) {
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.fillStyle = "rgba(40, 18, 25, 0.18)";
+          ctx.beginPath();
+          ctx.ellipse(0, this.r + 10, 12, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#8c3c58";
+          ctx.beginPath();
+          ctx.arc(0, 0, this.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffe3cf";
+          ctx.beginPath();
+          ctx.arc(0, -3, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+          ctx.fillRect(-7, -1, 14, 4);
+
+          if (this.alert > 0.01) {
+            const a = this.alert;
+            ctx.globalAlpha = clamp(a, 0, 1);
+            ctx.fillStyle = "rgba(255, 255, 80, 0.96)";
+            ctx.strokeStyle = "rgba(60, 40, 20, 0.7)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, -26, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#5a2a3a";
+            ctx.font = "900 13px ui-rounded, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("!", 0, -26);
+          }
+
+          ctx.restore();
+        }
+      }
+
+      class FunnyItem {
+        constructor(def, x, y) {
+          this.def = def;
+          this.x = x;
+          this.y = y;
+          this.r = 10;
+          this.pulse = Math.random() * Math.PI * 2;
+          this.taken = false;
+          this.respawn = 0;
+        }
+        update(dt) {
+          this.pulse += dt * 3;
+          if (this.taken && this.respawn > 0) this.respawn = Math.max(0, this.respawn - dt);
+        }
+        render(ctx) {
+          if (this.taken) return;
+          const bob = Math.sin(this.pulse) * 2;
+          ctx.save();
+          ctx.translate(this.x, this.y + bob);
+          ctx.fillStyle = "rgba(10, 10, 12, 0.12)";
+          ctx.beginPath();
+          ctx.ellipse(0, 14, 11, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(255,255,255,0.92)";
+          ctx.beginPath();
+          ctx.arc(0, 0, this.r + 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(165, 138, 155, 0.55)";
+          ctx.stroke();
+
+          ctx.fillStyle = this.def.color;
+          ctx.fillRect(-6, -6, 12, 12);
+          ctx.fillStyle = "rgba(255,255,255,0.75)";
+          ctx.fillRect(-4, -4, 8, 3);
+          ctx.restore();
+        }
+        overlaps(player) {
+          return dist(this.x, this.y, player.x, player.y) < this.r + player.r;
+        }
+      }
+
+      class Game {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext("2d", { alpha: false });
+          this.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+          this.input = new InputManager();
+          this.ui = new UIManager();
+          this.sound = new Sound();
+          this.world = new World();
+
+          this.state = "menu"; // menu|play|lose
+          this.time = 0;
+          this.credits = 0;
+          this.hp = GAME.playerMaxHP;
+          this.invuln = 0;
+          this.player = new Player(GAME.W / 2, GAME.H / 2);
+          this.professors = [];
+          this.items = [];
+          this.fxText = [];
+          this.particles = [];
+          this.pickupPulse = 0;
+          this.enemySpawnAcc = 0;
+          this.legendShown = false;
+          this.shake = 0;
+
+          this.resize();
+          window.addEventListener("resize", () => this.resize());
+        }
+
+        resize() {
+          const rect = this.canvas.getBoundingClientRect();
+          const w = Math.max(2, Math.floor(rect.width * this.dpr));
+          const h = Math.max(2, Math.floor(rect.height * this.dpr));
+          if (this.canvas.width !== w) this.canvas.width = w;
+          if (this.canvas.height !== h) this.canvas.height = h;
+        }
+
+        reset() {
+          this.state = "menu";
+          this.time = 0;
+          this.credits = 0;
+          this.ui.setCredits(0);
+          this.ui.setTime(0);
+          this.hp = GAME.playerMaxHP;
+          this.invuln = 0;
+          this.ui.setHP(this.hp);
+          this.ui.hideOverlay();
+
+          this.world.gen();
+          this.player = new Player(GAME.W / 2, GAME.H / 2);
+          this.professors = [];
+          this.items = [];
+          this.fxText = [];
+          this.particles = [];
+          this.pickupPulse = 0;
+          this.enemySpawnAcc = 0;
+          this.legendShown = false;
+          this.shake = 0;
+          this.spawnProfessorsIfDue(0);
+          this.spawnProfessor(1);
+          this.spawnItems();
+        }
+
+        start() {
+          this.state = "play";
+          this.sound.ensure();
+          this.ui.hideOverlay();
+        }
+
+        spawnProfessorsIfDue(dt) {
+          this.time += dt;
+
+          const step10 = Math.floor(this.time / 10);
+          const step20 = Math.floor(this.time / 20);
+          const spawnRate = GAME.enemySpawnRateBase * Math.pow(1.1, step10);
+          const maxCount = Math.min(GAME.enemyMaxCap, GAME.enemyMaxBase + step10 * 5);
+          const speedMult = Math.pow(1.05, step20);
+
+          for (const p of this.professors) p.speed = p.baseSpeed * speedMult;
+
+          if (this.professors.length < maxCount) {
+            this.enemySpawnAcc += spawnRate * dt;
+            while (this.enemySpawnAcc >= 1 && this.professors.length < maxCount) {
+              this.enemySpawnAcc -= 1;
+              this.spawnProfessor(speedMult);
+            }
+          } else {
+            this.enemySpawnAcc = Math.min(this.enemySpawnAcc, 1.5);
+          }
+        }
+
+        randomPointFarFromPlayer(minDist) {
+          for (let i = 0; i < 200; i += 1) {
+            const x = randInt(30, GAME.W - 30);
+            const y = randInt(30, GAME.H - 30);
+            if (dist(x, y, this.player.x, this.player.y) < minDist) continue;
+            const r = 14;
+            const rect = { x: x - r, y: y - r, w: r * 2, h: r * 2 };
+            if (this.world.hitsRect(rect)) continue;
+            return { x, y };
+          }
+          return { x: 40, y: 40 };
+        }
+
+        randomEdgePointFarFromPlayer(minDist) {
+          const margin = 22;
+          for (let i = 0; i < 280; i += 1) {
+            const edge = randInt(0, 3);
+            let x = margin;
+            let y = margin;
+            if (edge === 0) {
+              x = randInt(margin, GAME.W - margin);
+              y = margin;
+            } else if (edge === 1) {
+              x = randInt(margin, GAME.W - margin);
+              y = GAME.H - margin;
+            } else if (edge === 2) {
+              x = margin;
+              y = randInt(margin, GAME.H - margin);
+            } else {
+              x = GAME.W - margin;
+              y = randInt(margin, GAME.H - margin);
+            }
+            if (dist(x, y, this.player.x, this.player.y) < minDist) continue;
+            const r = 14;
+            const rect = { x: x - r, y: y - r, w: r * 2, h: r * 2 };
+            if (this.world.hitsRect(rect)) continue;
+            return { x, y };
+          }
+          return this.randomPointFarFromPlayer(minDist);
+        }
+
+        spawnProfessor(speedMult) {
+          const p = this.randomEdgePointFarFromPlayer(GAME.enemySpawnMinDist);
+          const base = GAME.professorBaseSpeed + Math.min(80, this.professors.length * 2);
+          const prof = new Professor(p.x, p.y, base);
+          prof.speed = prof.baseSpeed * speedMult;
+          this.professors.push(prof);
+          if (this.professors.length % 5 === 0) this.ui.toast("教授が増えた。オフィスアワーは強制。");
+        }
+
+        spawnItems() {
+          const wanted = GAME.subjectWanted;
+          const placed = [];
+          for (let i = 0; i < wanted; i += 1) {
+            let def = randPick(ITEMS);
+            for (let g = 0; g < 220; g += 1) {
+              const x = randInt(40, GAME.W - 40);
+              const y = randInt(40, GAME.H - 40);
+              if (dist(x, y, this.player.x, this.player.y) < 150) continue;
+              const rect = { x: x - 16, y: y - 16, w: 32, h: 32 };
+              if (this.world.hitsRect(rect)) continue;
+              let ok = true;
+              for (const p of placed) {
+                if (dist(x, y, p.x, p.y) < 34) {
+                  ok = false;
+                  break;
+                }
+              }
+              if (!ok) continue;
+              placed.push({ x, y });
+              this.items.push(new FunnyItem(def, x, y));
+              break;
+            }
+          }
+        }
+
+        respawnItem(item) {
+          const placed = this.items
+            .filter((it) => it !== item && !it.taken)
+            .map((it) => ({ x: it.x, y: it.y }));
+          for (let g = 0; g < 260; g += 1) {
+            const x = randInt(40, GAME.W - 40);
+            const y = randInt(40, GAME.H - 40);
+            if (dist(x, y, this.player.x, this.player.y) < 120) continue;
+            const rect = { x: x - 16, y: y - 16, w: 32, h: 32 };
+            if (this.world.hitsRect(rect)) continue;
+            let ok = true;
+            for (const p of placed) {
+              if (dist(x, y, p.x, p.y) < 34) {
+                ok = false;
+                break;
+              }
+            }
+            if (!ok) continue;
+            item.def = randPick(ITEMS);
+            item.x = x;
+            item.y = y;
+            item.taken = false;
+            item.respawn = 0;
+            item.pulse = Math.random() * Math.PI * 2;
+            return;
+          }
+          // Fallback: keep it hidden a bit longer.
+          item.respawn = 0.6;
+        }
+
+        onPickup(item) {
+          const def = item.def;
+          this.credits += 1;
+          this.ui.setCredits(this.credits);
+          this.pickupPulse = 1;
+          item.taken = true;
+          item.respawn =
+            GAME.subjectRespawnMinSec +
+            Math.random() * (GAME.subjectRespawnMaxSec - GAME.subjectRespawnMinSec);
+
+          const quip = randPick(def.quips);
+          this.ui.toast(quip);
+          this.fxText.push(
+            new FloatingText(
+              this.player.x,
+              this.player.y - 18,
+              `+1`,
+              "#b94e6e",
+            ),
+          );
+          for (let i = 0; i < 10; i += 1)
+            this.particles.push(new Particle(this.player.x, this.player.y, def.color));
+
+          this.sound.blip(740, 0.06, 0.08);
+        }
+
+        lose() {
+          this.state = "lose";
+          const score = Math.floor(this.credits);
+          const timeSec = this.time;
+          const isLegend = timeSec >= GAME.legendTimeSec;
+          const top = addRanking("名無し", score);
+
+          this.ui.rankBox.style.display = "block";
+          this.ui.rankList.innerHTML = "";
+          for (let i = 0; i < top.length; i += 1) {
+            const e = top[i];
+            const li = document.createElement("li");
+            li.textContent = `${i + 1}. ${e.name} - ${e.score}`;
+            this.ui.rankList.appendChild(li);
+          }
+          this.ui.showOverlay(
+            "卒業失敗",
+            `HPが0になった。\nスコア: ${score}\n生存時間: ${formatTime(timeSec)}（${formatSeconds(timeSec)}）`,
+            isLegend ? "伝説の卒業生" : "「もう一度」でやり直し",
+          );
+        }
+
+        takeHit() {
+          if (this.state !== "play") return;
+          if (this.invuln > 0) return;
+          this.hp = Math.max(0, this.hp - 1);
+          this.invuln = GAME.hitInvulnSec;
+          this.shake = Math.min(1.25, this.shake + 0.85);
+          this.ui.setHP(this.hp);
+          this.sound.blip(240, 0.07, 0.10);
+          this.fxText.push(new FloatingText(this.player.x, this.player.y - 18, "-1", "#d13a34"));
+          for (let i = 0; i < 12; i += 1)
+            this.particles.push(new Particle(this.player.x, this.player.y, "#d13a34"));
+          if (this.hp <= 0) this.lose();
+        }
+
+        update(dt) {
+          this.ui.update(dt);
+          if (this.state !== "play") return;
+
+          this.spawnProfessorsIfDue(dt);
+          this.ui.setTime(this.time);
+
+          if (!this.legendShown && this.time >= GAME.legendTimeSec) {
+            this.legendShown = true;
+            this.ui.toast("伝説の卒業生");
+            this.fxText.push(
+              new FloatingText(this.player.x, this.player.y - 30, "伝説の卒業生", "#f3b316"),
+            );
+          }
+
+          this.pickupPulse = Math.max(0, this.pickupPulse - dt * 3.2);
+          this.invuln = Math.max(0, this.invuln - dt);
+          this.shake = Math.max(0, this.shake - dt * 2.8);
+          this.player.update(dt, this.input, this.world);
+
+          for (const it of this.items) {
+            it.update(dt);
+            if (!it.taken && it.overlaps(this.player)) this.onPickup(it);
+            if (it.taken && it.respawn <= 0) this.respawnItem(it);
+          }
+
+          // Professors chase
+          for (const p of this.professors) p.update(dt, this.player, this.world);
+
+          // Separation to avoid stacking
+          for (let i = 0; i < this.professors.length; i += 1) {
+            for (let j = i + 1; j < this.professors.length; j += 1) {
+              const a = this.professors[i];
+              const b = this.professors[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const d = Math.hypot(dx, dy) || 1;
+              const minD = a.r + b.r + 8;
+              if (d < minD) {
+                const push = (minD - d) * 0.5;
+                const ux = dx / d;
+                const uy = dy / d;
+                a.x -= ux * push;
+                a.y -= uy * push;
+                b.x += ux * push;
+                b.y += uy * push;
+              }
+            }
+          }
+
+          // Hit check
+          for (const p of this.professors) {
+            if (dist(p.x, p.y, this.player.x, this.player.y) < GAME.hitDistance) this.takeHit();
+            if (this.state !== "play") return;
+          }
+
+          // FX
+          for (let i = this.fxText.length - 1; i >= 0; i -= 1) {
+            const f = this.fxText[i];
+            f.update(dt);
+            if (f.life <= 0) this.fxText.splice(i, 1);
+          }
+          for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+            const p = this.particles[i];
+            p.update(dt);
+            if (p.life <= 0) this.particles.splice(i, 1);
+          }
+        }
+
+        render() {
+          const ctx = this.ctx;
+          const cw = this.canvas.width;
+          const ch = this.canvas.height;
+
+          ctx.save();
+          ctx.setTransform(cw / GAME.W, 0, 0, ch / GAME.H, 0, 0);
+          if (this.shake > 0.001) {
+            const mag = this.shake * 4.2;
+            ctx.translate((Math.random() * 2 - 1) * mag, (Math.random() * 2 - 1) * mag);
+          }
+
+          // Background
+          ctx.fillStyle = "#f7f3f6";
+          ctx.fillRect(0, 0, GAME.W, GAME.H);
+
+          // Subtle floor stripes (cheap)
+          ctx.fillStyle = "rgba(255,255,255,0.10)";
+          for (let y = 0; y < GAME.H; y += 26) ctx.fillRect(0, y + 12, GAME.W, 3);
+
+          // Obstacles
+          for (const o of this.world.obstacles) {
+            ctx.fillStyle = "rgba(185, 95, 121, 0.18)";
+            ctx.fillRect(o.x, o.y, o.w, o.h);
+            ctx.strokeStyle = "rgba(185, 95, 121, 0.38)";
+            ctx.strokeRect(o.x + 0.5, o.y + 0.5, o.w - 1, o.h - 1);
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+            ctx.fillRect(o.x + 6, o.y + 6, o.w - 12, 3);
+          }
+
+          // Items
+          for (const it of this.items) it.render(ctx);
+
+          // Professors
+          for (const p of this.professors) p.render(ctx);
+
+          // Player
+          this.player.render(ctx, this.pickupPulse);
+
+          // FX
+          for (const p of this.particles) p.render(ctx);
+          for (const f of this.fxText) f.render(ctx);
+
+          ctx.restore();
+        }
+
+        tick(t) {
+          if (!this._last) this._last = t;
+          const dt = Math.min(0.033, (t - this._last) / 1000);
+          this._last = t;
+          this.update(dt);
+          this.render();
+          requestAnimationFrame((tt) => this.tick(tt));
+        }
+      }
+
+      const canvas = document.getElementById("c");
+      const startBtn = document.getElementById("start");
+      const retryBtn = document.getElementById("retry");
+      const game = new Game(canvas);
+      game.reset();
+      requestAnimationFrame((t) => game.tick(t));
+
+      const press = (dir, down) => {
+        game.input.keys[dir] = down;
+        // Wake audio on touch
+        if (down) game.sound.ensure();
+      };
+      const dpad = document.querySelector(".dpad");
+      const bindBtn = (btn) => {
+        const dir = btn.dataset.dir;
+        if (!dir) return;
+        const down = (e) => {
+          e.preventDefault();
+          press(dir, true);
+        };
+        const up = (e) => {
+          e.preventDefault();
+          press(dir, false);
+        };
+        btn.addEventListener("pointerdown", down);
+        btn.addEventListener("pointerup", up);
+        btn.addEventListener("pointercancel", up);
+        btn.addEventListener("pointerleave", up);
+      };
+      dpad.querySelectorAll("button").forEach(bindBtn);
+
+      startBtn.addEventListener("click", () => {
+        game.reset();
+        game.start();
+      });
+      retryBtn.addEventListener("click", () => {
+        game.reset();
+        game.start();
+      });
+
+      // Rule explanation screen (centered, simple) before starting.
+      game.ui.showStartScreen();
+    </script>
+  </body>
+</html>
